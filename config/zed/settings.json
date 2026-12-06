@@ -1,0 +1,71 @@
+{
+  "icon_theme": {
+    "mode": "system",
+    "light": "Zed (Default)",
+    "dark": "Zed (Default)"
+  },
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "One Dark"
+  },
+
+  "ui_font_family": ".SystemUIFont",
+  "ui_font_size": 16,
+  "ui_font_weight": 400,
+
+  "buffer_font_family": "SF Mono",
+  "buffer_font_fallbacks": ["Menlo"],
+  "buffer_font_size": 15,
+  "buffer_font_weight": 400,
+  "buffer_line_height": "standard",
+
+  "terminal": {
+    "font_family": "SF Mono",
+    "font_fallbacks": ["Menlo"],
+    "font_size": 15,
+    "line_height": "standard"
+  },
+
+  "agent_ui_font_family": ".SystemUIFont",
+  "agent_ui_font_size": 16,
+  "agent_buffer_font_family": "SF Mono",
+  "agent_buffer_font_size": 14,
+
+  "minimap": {
+    "show": "always"
+  },
+
+  "agent": {
+    "default_model": {
+      "effort": "high",
+      "provider": "x_ai",
+      "model": "grok-4.5",
+      "enable_thinking": true
+    },
+    "favorite_models": [],
+    "model_parameters": [],
+    "tool_permissions": {
+      "default": "allow",
+      "tools": {}
+    }
+  },
+
+  "agent_servers": {
+    "github-copilot-cli": {
+      "default_config_options": {
+        "mode": "https://agentclientprotocol.com/protocol/session-modes#autopilot",
+        "allow_all": "on"
+      },
+      "type": "registry"
+    },
+    "antigravity-acp": {
+      "default_config_options": {
+        "thinking_level": "medium",
+        "model": "gemini-4-hydrogen",
+        "mode": "default"
+      },
+      "type": "registry"
+    }
+  }
+}

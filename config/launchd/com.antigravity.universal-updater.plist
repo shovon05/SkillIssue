@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.antigravity.universal-updater</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>__HOME__/.gemini/config/universal-updater.sh</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>72000</integer>
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>
