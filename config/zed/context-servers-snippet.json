@@ -1,0 +1,16 @@
+{
+  "context_servers": {
+    "agy-fast": {
+      "command": "node",
+      "args": [
+        "~/.gemini/config/plugins/agy-fast/dist/mcp-server.mjs"
+      ],
+      "timeout": 120
+    }
+  },
+  "agent_servers": {
+    "antigravity-acp": {
+      "type": "registry"
+    }
+  }
+}

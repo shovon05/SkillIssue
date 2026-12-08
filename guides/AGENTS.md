@@ -1,4 +1,7 @@
-# agy-fast Tool Routing & Latency Hygiene Rules
+# agy-fast Tool Routing & Latency Hygiene Rules (Native Plugin Reference)
+
+> **Note:** This is the upstream rule bundled with `plugins/agy-fast/rules/AGENTS.md` for **native Antigravity Desktop / IDE / CLI** plugin mode (MCP server name `agy-fast_fast`).  
+> For **Zed External Agent (ACP)** sessions using Zed's forwarded `context_servers` entry (`agy-fast`), use [config/gemini/rules/agy-fast-routing.md](../config/gemini/rules/agy-fast-routing.md) instead—and see [guides/zed-antigravity-agy-fast-setup.md](zed-antigravity-agy-fast-setup.md) for why the two paths differ.
 
 Built-in `read_file` is locally allowlisted by `agy_tool_safety` (**0** cloud review, ~7ms, **46 KB / 800 lines**), while MCP tools, `edit_file`, `write_file`, and shell commands escalate to serial cloud `sir_flash_lite` review (~1.1–1.5s; verified on Antigravity Desktop v2.34–v2.36 / CLI v1.5.x). Batching N ops into 1 `agy-fast_fast` call cuts latency and review count to `1/N`.
 
