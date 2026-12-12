@@ -283,14 +283,23 @@ Because `~/.agents/skills/`, `~/.gemini/config/skills/`, `~/.gemini/config/rules
 
 Update skills and `agy-fast` safely without overwriting your symlinks or local rules:
 
+Updates flow parent → this repo → your machine (see the README's
+"How updates travel" section). The scheduled `universal-updater.sh`
+already runs the sequence below; by hand it is:
+
 ```bash
-# 1. Pull latest SkillIssue changes (if using a clone)
+# 1. Pull latest SkillIssue changes (if using a clone).
+#    Symlink installs are now up to date through their links; for copy
+#    installs, re-run ./install.sh from the pulled clone afterwards.
 git pull --ff-only
 
 # 2. Update agy-fast plugin (preserves rules/*.local.md and config.json)
 node ~/.gemini/config/plugins/agy-fast/scripts/install.mjs update
 
-# 3. Optional: update global skills via skills CLI (if installed)
+# 3. Only when no clone remains (portable copy install): update global
+#    skills straight from their parents via the skills CLI lockfile.
+#    With a clone, step 1 already applied the exact parent commits
+#    this repo pins — do not run this too, it would bypass the repo.
 skills update -g -y
 
 # 4. Re-sync ~/.agents/skills -> ~/.gemini/config/skills (preserves symlinks & custom skills)

@@ -4,16 +4,72 @@ set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 CACHE_DIR="${HOME}/.gemini/cache"
 LOG_FILE="${CACHE_DIR}/universal-updater.log"
+REPO_PATH_FILE="${HOME}/.agents/.skillissue-repo"
 mkdir -p "${CACHE_DIR}"
 
 {
   echo "=== [$(date -u '+%Y-%m-%dT%H:%M:%SZ')] Universal update check started ==="
+
+  # 1. Pull the SkillIssue clone first. Upstream skill updates land in
+  #    this repo (see scripts/update-upstream-skills.mjs), so the repo —
+  #    not the parents directly — is the source of truth for this machine.
+  #    Fast-forward only, and only on a clean tree: a dirty or diverged
+  #    clone is left exactly as found.
+  REPO_DIR=""
+  if [ -f "${REPO_PATH_FILE}" ]; then
+    REPO_DIR="$(head -n 1 "${REPO_PATH_FILE}" | tr -d ' \r')"
+  fi
+  PULLED_NEW=false
+  if [ -n "${REPO_DIR}" ] && [ -d "${REPO_DIR}/.git" ] && command -v git >/dev/null 2>&1; then
+    if [ -z "$(git -C "${REPO_DIR}" status --porcelain 2>/dev/null)" ]; then
+      BEFORE="$(git -C "${REPO_DIR}" rev-parse HEAD 2>/dev/null || echo none)"
+      if git -C "${REPO_DIR}" pull --ff-only --quiet 2>&1; then
+        AFTER="$(git -C "${REPO_DIR}" rev-parse HEAD 2>/dev/null || echo none)"
+        if [ "${BEFORE}" != "${AFTER}" ]; then
+          PULLED_NEW=true
+          echo "SkillIssue clone updated: ${BEFORE} -> ${AFTER}"
+        fi
+      else
+        echo "git pull --ff-only failed in ${REPO_DIR} (diverged or offline); leaving clone untouched"
+      fi
+    else
+      echo "SkillIssue clone at ${REPO_DIR} has local changes; skipping pull"
+    fi
+  fi
+
+  # 2. Propagate a pulled update into ~/.agents/skills.
+  #    Symlink mode: links already point into the clone, so the pull
+  #    above is the whole update. Copy mode: re-run the installer from
+  #    the pulled clone (it preserves custom skills and local rules).
+  if [ "${PULLED_NEW}" = "true" ] && [ -x "${REPO_DIR}/install.sh" ]; then
+    FIRST_LINK="$(find "${HOME}/.agents/skills" -maxdepth 1 -type l 2>/dev/null | head -n 1)"
+    if [ -n "${FIRST_LINK}" ]; then
+      echo "Symlink install detected; pulled skills are already live via links"
+    else
+      echo "Copy install detected; re-running install.sh from updated clone"
+      CLAUDE_FLAG=""
+      [ -d "${HOME}/.claude/skills" ] && CLAUDE_FLAG="--claude"
+      # shellcheck disable=SC2086
+      "${REPO_DIR}/install.sh" ${CLAUDE_FLAG} || echo "install.sh re-run returned non-zero"
+    fi
+  fi
+
+  # 3. agy-fast plugin self-update (preserves rules/*.local.md).
   if [ -f "${HOME}/.gemini/config/plugins/agy-fast/scripts/install.mjs" ] && command -v node >/dev/null 2>&1; then
     node "${HOME}/.gemini/config/plugins/agy-fast/scripts/install.mjs" update --quiet || echo "agy-fast update returned non-zero"
   fi
-  if command -v skills >/dev/null 2>&1; then
-    skills update -g -y || echo "skills update returned non-zero"
+
+  # 4. Fallback only when no clone is recorded (portable copy install
+  #    whose clone was deleted): update global skills straight from
+  #    their parents via the skills CLI lockfile. When a clone exists,
+  #    step 1 already applied the exact commits this repo pins.
+  if [ -z "${REPO_DIR}" ] || [ ! -d "${REPO_DIR}/.git" ]; then
+    if command -v skills >/dev/null 2>&1; then
+      skills update -g -y || echo "skills update returned non-zero"
+    fi
   fi
+
+  # 5. Re-sync ~/.agents/skills -> ~/.gemini/config/skills (Antigravity).
   if [ -f "${HOME}/.gemini/config/sync-global-skills.mjs" ] && command -v node >/dev/null 2>&1; then
     node "${HOME}/.gemini/config/sync-global-skills.mjs" || echo "sync-global-skills returned non-zero"
   fi

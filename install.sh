@@ -418,6 +418,10 @@ if [[ "${DRY_RUN}" == "false" ]]; then
     record_created_path "${AGENTS_DIR}/.skill-lock.json"
   fi
   printf '%s\n' "${installed_names[@]}" > "${AGENTS_MANIFEST}"
+  # Remember where this clone lives so universal-updater.sh can
+  # `git pull --ff-only` it later; that pull is how upstream skill
+  # updates committed to this repo reach this machine.
+  printf '%s\n' "${REPO_ROOT}" > "${AGENTS_DIR}/.skillissue-repo"
 fi
 
 echo "    Skills summary (${SKILL_MODE}): updated/linked=${changed_count}, unchanged=${unchanged_count}, skipped=${skipped_count}."
