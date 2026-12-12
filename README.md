@@ -42,7 +42,7 @@ Zed (~/.config/zed/settings.json)
 | `agy-fast` v0.3.4 | `~/.gemini/config/plugins/agy-fast/` | Zero-dependency MCP server: `batch_search`, `quick_outline`, `read_slices`, `apply_edits`, `run_checks` (Node fallback when `ripgrep` is absent) |
 | Routing rule | `~/.gemini/config/rules/agy-fast-routing.md` | Tells Antigravity ACP to prefer batched `agy-fast` calls and keep simple reads/edits native |
 | Zed servers | `~/.config/zed/settings.json` | JSONC-safe merge (`--with-zed`) with a `.bak` backup; your themes, fonts, models, and other servers stay untouched |
-| Updater | `~/.gemini/config/universal-updater.sh` | Pulls this repo and re-syncs on a schedule (see [How updates travel](#how-updates-travel-parent--repo--your-machine)) |
+| Updater | `~/.agents/skills/universal-updater.sh` | Pulls this repo and re-syncs on a schedule (see [How updates travel](#how-updates-travel-parent--repo--your-machine)) |
 
 ---
 
@@ -66,6 +66,8 @@ done
 ```
 
 The loop skips names that already exist, so your own custom skills in that directory are never overwritten, and re-running it after an update only adds what is new. In symlink mode those links resolve into the SkillIssue clone, so a `git pull` is the whole update.
+
+The updater also lives there: `~/.agents/skills/universal-updater.sh` is the one scheduled job that keeps the whole directory current (see [How updates travel](#how-updates-travel-parent--repo--your-machine)). Everything — skills, sync, updates — hangs off this single directory; a pre-existing schedule still pointing at the old `~/.gemini/config/universal-updater.sh` path lands on a shim that forwards here.
 
 **Per-project skills** work the same way in reverse: drop a folder with a `SKILL.md` into `<project>/.agents/skills/` and universal hosts discover it for that project only, without touching the global collection.
 
@@ -105,7 +107,7 @@ your machine ── git pull --ff-only in the clone, then re-sync / reinstall
 
 **Hop 1 — parent to repo.** [`.github/workflows/update-upstream-skills.yml`](.github/workflows/update-upstream-skills.yml) runs daily (and on demand). It clones each parent at its `HEAD`, copies over the skill folders that actually changed, refreshes each lock entry's commit and `skillFolderHash` (the git tree SHA of the folder, the same value the `skills` CLI stores), regenerates [`guides/skill-parents.md`](guides/skill-parents.md), runs the full test suite, and commits only if everything passes. A bad upstream change fails the run and never lands.
 
-**Hop 2 — repo to machine.** `universal-updater.sh` (installed to `~/.gemini/config/`) first fast-forward-pulls the clone whose path `install.sh` recorded in `~/.agents/.skillissue-repo`, then propagates: in symlink mode the links already see the new files; in copy mode it re-runs `install.sh` from the pulled clone, which preserves custom skills and `rules/*.local.md`. It finishes with the `agy-fast` self-update and the Gemini re-sync, and logs to `~/.gemini/cache/universal-updater.log`.
+**Hop 2 — repo to machine.** `universal-updater.sh` lives in the canonical directory itself — `~/.agents/skills/universal-updater.sh`, next to the skills it maintains — and first fast-forward-pulls the clone whose path `install.sh` recorded in `~/.agents/.skillissue-repo`, then propagates: in symlink mode the links already see the new files; in copy mode it re-runs `install.sh` from the pulled clone, which preserves custom skills and `rules/*.local.md`. It finishes with the `agy-fast` self-update and the Gemini re-sync, and logs to `~/.gemini/cache/universal-updater.log`.
 
 > [!IMPORTANT]
 > The pull is `--ff-only` and is skipped entirely when the clone has local changes. Your fork, your edits, and your diverged history are never overwritten by an update.
@@ -118,13 +120,13 @@ node scripts/update-upstream-skills.mjs --dry-run   # preview the sync, write no
 node scripts/update-upstream-skills.mjs             # sync skills/ + lockfile + parents guide
 node --test tests/*.test.mjs                        # verify before committing
 
-~/.gemini/config/universal-updater.sh               # on a user machine: pull + propagate now
+~/.agents/skills/universal-updater.sh              # on a user machine: pull + propagate now
 ```
 
 On Linux there is no launchd, so schedule the same script with cron — every 20 hours, matching the macOS LaunchAgent (`./install.sh --with-launchd`):
 
 ```cron
-0 */20 * * * ~/.gemini/config/universal-updater.sh
+0 */20 * * * ~/.agents/skills/universal-updater.sh
 ```
 
 One honest edge: if the clone was deleted after a copy-mode install (the portable setup), there is nothing to pull. The updater then falls back to `skills update -g -y`, which updates `~/.agents/skills/` straight from the parents using the lockfile — convenient, but outside the reviewed chain above.
@@ -187,7 +189,7 @@ SkillIssue/
 │   ├── agents/.skill-lock.json             # parent, commit & hash for every skill
 │   ├── gemini/rules/agy-fast-routing.md    # global routing rule for Zed ACP
 │   ├── gemini/sync-global-skills.mjs       # idempotent symlink-preserving catalog sync
-│   ├── gemini/universal-updater.sh         # pull this repo, then propagate to the machine
+│   ├── gemini/universal-updater.sh         # updater template; installed into ~/.agents/skills/
 │   ├── launchd/                            # macOS LaunchAgent template (20h cadence)
 │   └── zed/                                # full template + minimal context-servers snippet
 ├── scripts/

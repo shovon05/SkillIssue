@@ -7,7 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/sh</string>
-    <string>__HOME__/.gemini/config/universal-updater.sh</string>
+    <string>__HOME__/.agents/skills/universal-updater.sh</string>
   </array>
   <key>StartInterval</key>
   <integer>72000</integer>

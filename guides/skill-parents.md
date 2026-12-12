@@ -62,5 +62,6 @@ node scripts/update-upstream-skills.mjs                # sync skills/ + lockfile
 
 In CI, `.github/workflows/update-upstream-skills.yml` runs the sync daily,
 runs the test suite, and commits only when tests pass. On a user machine,
-`config/gemini/universal-updater.sh` pulls this repository and re-syncs, so
+the updater that lives in the canonical directory itself —
+`~/.agents/skills/universal-updater.sh` — pulls this repository and re-syncs, so
 a parent update reaches local machines through this repo — never around it.

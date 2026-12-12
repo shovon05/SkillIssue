@@ -424,6 +424,27 @@ if [[ "${DRY_RUN}" == "false" ]]; then
   printf '%s\n' "${REPO_ROOT}" > "${AGENTS_DIR}/.skillissue-repo"
 fi
 
+# The updater lives with the skills it maintains: ~/.agents/skills/ is the
+# one canonical directory, so universal-updater.sh is installed there too
+# (symlink to this clone's template in symlink mode, a copy otherwise).
+# The Gemini catalog sync skips it: it is a file, not a skill directory.
+CANONICAL_UPDATER="${AGENTS_SKILLS_DIR}/universal-updater.sh"
+if [[ "${DRY_RUN}" == "true" ]]; then
+  echo "==> [dry-run] Install updater -> ${CANONICAL_UPDATER} (${SKILL_MODE})"
+else
+  if [[ -e "${CANONICAL_UPDATER}" || -L "${CANONICAL_UPDATER}" ]]; then
+    backup_existing_path "${CANONICAL_UPDATER}"
+  else
+    record_created_path "${CANONICAL_UPDATER}"
+  fi
+  if [[ "${SKILL_MODE}" == "symlink" ]]; then
+    ln -s "${REPO_ROOT}/config/gemini/universal-updater.sh" "${CANONICAL_UPDATER}"
+  else
+    cp "${REPO_ROOT}/config/gemini/universal-updater.sh" "${CANONICAL_UPDATER}"
+    chmod +x "${CANONICAL_UPDATER}"
+  fi
+fi
+
 echo "    Skills summary (${SKILL_MODE}): updated/linked=${changed_count}, unchanged=${unchanged_count}, skipped=${skipped_count}."
 
 if [[ "${INSTALL_CLAUDE}" == "true" ]]; then
@@ -546,7 +567,9 @@ if [[ "${INSTALL_GEMINI}" == "true" ]]; then
 
   if [[ "${DRY_RUN}" == "false" ]]; then
     cp "${REPO_ROOT}/config/gemini/sync-global-skills.mjs" "${GEMINI_CONFIG_DIR}/sync-global-skills.mjs"
-    cp "${REPO_ROOT}/config/gemini/universal-updater.sh" "${GEMINI_CONFIG_DIR}/universal-updater.sh"
+    # Legacy shim only: schedules installed before the updater moved into
+    # ~/.agents/skills/ still point here and land on the canonical copy.
+    printf '#!/bin/sh\n# Legacy shim — the canonical updater lives in ~/.agents/skills/\nexec "%s/.agents/skills/universal-updater.sh" "$@"\n' "${HOME}" > "${GEMINI_CONFIG_DIR}/universal-updater.sh"
     chmod +x "${GEMINI_CONFIG_DIR}/sync-global-skills.mjs" "${GEMINI_CONFIG_DIR}/universal-updater.sh"
 
     if [[ ! -f "${GEMINI_CACHE_DIR}/config.json" ]]; then
@@ -556,7 +579,7 @@ if [[ "${INSTALL_GEMINI}" == "true" ]]; then
       cp "${REPO_ROOT}/config/gemini/antigravity-acp-settings.json" "${GEMINI_ACP_DIR}/settings.json"
     fi
   else
-    echo "    [dry-run] Copy sync-global-skills.mjs & universal-updater.sh -> ${GEMINI_CONFIG_DIR}/"
+    echo "    [dry-run] Copy sync-global-skills.mjs -> ${GEMINI_CONFIG_DIR}/ (updater shim only; canonical updater is in ${AGENTS_SKILLS_DIR}/)"
   fi
 
   if command -v node >/dev/null 2>&1; then

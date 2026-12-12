@@ -1,4 +1,11 @@
 #!/usr/bin/env sh
+# Canonical location: ~/.agents/skills/universal-updater.sh
+# This script lives in the universal skills directory it maintains and
+# does all its work from there: pull the SkillIssue clone, propagate the
+# update into ~/.agents/skills/, refresh agy-fast, re-sync Antigravity.
+# (In the repo it is templated at config/gemini/universal-updater.sh;
+# install.sh copies it, or symlinks it in symlink mode. The old path
+# ~/.gemini/config/universal-updater.sh is kept as a shim by install.sh.)
 set -u
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
@@ -7,8 +14,20 @@ LOG_FILE="${CACHE_DIR}/universal-updater.log"
 REPO_PATH_FILE="${HOME}/.agents/.skillissue-repo"
 mkdir -p "${CACHE_DIR}"
 
+# Wherever this script was invoked from, the canonical skills directory
+# is ~/.agents/skills/ — prefer the actual script dir when run from it.
+CANONICAL_SKILLS_DIR="${HOME}/.agents/skills"
+case "$0" in
+  */*)
+    SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P || true)"
+    case "${SCRIPT_DIR}" in
+      */.agents/skills) CANONICAL_SKILLS_DIR="${SCRIPT_DIR}" ;;
+    esac
+    ;;
+esac
+
 {
-  echo "=== [$(date -u '+%Y-%m-%dT%H:%M:%SZ')] Universal update check started ==="
+  echo "=== [$(date -u '+%Y-%m-%dT%H:%M:%SZ')] Universal update check started (canonical skills: ${CANONICAL_SKILLS_DIR}) ==="
 
   # 1. Pull the SkillIssue clone first. Upstream skill updates land in
   #    this repo (see scripts/update-upstream-skills.mjs), so the repo —
@@ -42,7 +61,7 @@ mkdir -p "${CACHE_DIR}"
   #    above is the whole update. Copy mode: re-run the installer from
   #    the pulled clone (it preserves custom skills and local rules).
   if [ "${PULLED_NEW}" = "true" ] && [ -x "${REPO_DIR}/install.sh" ]; then
-    FIRST_LINK="$(find "${HOME}/.agents/skills" -maxdepth 1 -type l 2>/dev/null | head -n 1)"
+    FIRST_LINK="$(find "${CANONICAL_SKILLS_DIR}" -maxdepth 1 -type l 2>/dev/null | head -n 1)"
     if [ -n "${FIRST_LINK}" ]; then
       echo "Symlink install detected; pulled skills are already live via links"
     else

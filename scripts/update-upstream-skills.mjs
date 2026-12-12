@@ -153,7 +153,8 @@ function writeParentsDoc(lock) {
   lines.push("");
   lines.push("In CI, `.github/workflows/update-upstream-skills.yml` runs the sync daily,");
   lines.push("runs the test suite, and commits only when tests pass. On a user machine,");
-  lines.push("`config/gemini/universal-updater.sh` pulls this repository and re-syncs, so");
+  lines.push("the updater that lives in the canonical directory itself —");
+  lines.push("`~/.agents/skills/universal-updater.sh` — pulls this repository and re-syncs, so");
   lines.push("a parent update reaches local machines through this repo — never around it.");
   lines.push("");
   fs.writeFileSync(PARENTS_DOC, lines.join("\n"));
