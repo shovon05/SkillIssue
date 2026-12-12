@@ -68,8 +68,10 @@ esac
       echo "Copy install detected; re-running install.sh from updated clone"
       CLAUDE_FLAG=""
       [ -d "${HOME}/.claude/skills" ] && CLAUDE_FLAG="--claude"
+      AGENT_FLAG=""
+      [ -f "${HOME}/.agents/.skillissue-agents" ] && AGENT_FLAG="--link-agents"
       # shellcheck disable=SC2086
-      "${REPO_DIR}/install.sh" ${CLAUDE_FLAG} || echo "install.sh re-run returned non-zero"
+      "${REPO_DIR}/install.sh" ${CLAUDE_FLAG} ${AGENT_FLAG} || echo "install.sh re-run returned non-zero"
     fi
   fi
 
@@ -88,7 +90,26 @@ esac
     fi
   fi
 
-  # 5. Re-sync ~/.agents/skills -> ~/.gemini/config/skills (Antigravity).
+  # 5. Refresh links into other agents' own skills directories.
+  #    install.sh --link-agents recorded those directories in
+  #    ~/.agents/.skillissue-agents. New canonical skills (just pulled)
+  #    get linked in; anything already there is preserved untouched.
+  LINKED_AGENTS_FILE="${HOME}/.agents/.skillissue-agents"
+  if [ -f "${LINKED_AGENTS_FILE}" ]; then
+    while IFS= read -r agent_skills_dir; do
+      [ -n "${agent_skills_dir}" ] && [ -d "${agent_skills_dir}" ] || continue
+      for skill_dir in "${CANONICAL_SKILLS_DIR}/"*/; do
+        [ -f "${skill_dir}SKILL.md" ] || continue
+        skill_name="$(basename "${skill_dir}")"
+        if [ ! -e "${agent_skills_dir}/${skill_name}" ] && [ ! -L "${agent_skills_dir}/${skill_name}" ]; then
+          ln -s "${CANONICAL_SKILLS_DIR}/${skill_name}" "${agent_skills_dir}/${skill_name}"
+        fi
+      done
+    done < "${LINKED_AGENTS_FILE}"
+    echo "Agent skill links refreshed (${LINKED_AGENTS_FILE})"
+  fi
+
+  # 6. Re-sync ~/.agents/skills -> ~/.gemini/config/skills (Antigravity).
   if [ -f "${HOME}/.gemini/config/sync-global-skills.mjs" ] && command -v node >/dev/null 2>&1; then
     node "${HOME}/.gemini/config/sync-global-skills.mjs" || echo "sync-global-skills returned non-zero"
   fi

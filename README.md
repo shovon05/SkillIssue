@@ -1,207 +1,129 @@
 # SkillIssue
 
-Install once. Link everywhere.
+One folder. Every agent. Always current.
 
-SkillIssue puts **356 AI coding-agent skills**, the **`agy-fast`** MCP server, a global routing rule, and **Zed + Antigravity (ACP)** wiring on a machine — from one clone, stored once, and shared by every agent host that reads the universal skills directory. No hundreds of duplicated folders, no MCP init fights, and upstream updates travel in one auditable chain: **parent repo → this repo → your machine**.
+SkillIssue keeps all 356 AI coding-agent skills in a single universal directory — `~/.agents/skills/` — and links every agent host to it. Install once, and Zed, Antigravity, Claude Code, Codex, Cursor, OpenCode and friends all read the same skills. Updates flow in on their own: upstream change → this repo → your machine.
 
-**Who this is for:** developers using Zed, Google Antigravity, Claude Code, Codex, Cursor, OpenCode, or another agent host who want the same reproducible, non-destructive setup on every machine and project.
+## Get everything running
 
----
-
-## Install
-
-Needs macOS or Linux, `git`, and Node.js 20 or newer. No global `npm install -g agy-fast`, and Zed ACP needs no separate `agy` CLI.
+Needs macOS or Linux, `git`, and Node.js 20 or newer.
 
 ```bash
 git clone https://github.com/shovon05/SkillIssue.git
 cd SkillIssue
-./install.sh --with-zed --link-skills   # the setup described below
-./install.sh --dry-run                  # preview every change first, if you prefer
+./install.sh --all --link-skills
 ```
 
-## What lands on your machine
+That one command does all of it:
+
+- puts 356 skills into `~/.agents/skills/` (symlinked to this clone, stored once)
+- links them into every detected agent's own skills folder — Claude Code, Cursor, OpenCode, Amp, Windsurf, Continue — and builds Antigravity's catalog
+- installs the `agy-fast` MCP server and its routing rule
+- merges the Antigravity + `agy-fast` servers into Zed settings, safely, with a backup
+- schedules the background updater (macOS LaunchAgent, every 20 hours)
+
+Hosts that read `~/.agents/skills/` directly — Codex and Zed among them — need no linking at all; they simply find the skills there.
+
+> [!TIP]
+> Want to see every change before anything touches disk? Run `./install.sh --all --link-skills --dry-run` first.
+
+## How it fits together
 
 ```text
-SkillIssue/skills/ (356 skills)
-   ├── copy (default) OR symlink (--link-skills)
-   ▼
-~/.agents/skills/                   <-- canonical, agent-neutral collection
-   └── symlinked via sync-global-skills.mjs (no physical duplication)
-   ▼
-~/.gemini/config/skills/            <-- 6 core skills + global-skills-catalog (350 in library/)
+~/.agents/skills/                  <-- the one canonical folder (356 skills)
+   ├── read directly by Codex, Zed, and other universal hosts
+   ├── symlinked into Claude Code / Cursor / OpenCode / … by --link-agents
+   └── synced into ~/.gemini/config/skills/ for Antigravity
+        (6 core skills up front, the other 350 in global-skills-catalog/library/)
 
-Zed (~/.config/zed/settings.json)
-   ├── agent_servers.antigravity-acp   ("type": "registry", no agy CLI needed)
-   ├── context_servers.agy-fast        (node ~/.gemini/config/plugins/agy-fast/dist/mcp-server.mjs)
-   └── forwards agy-fast MCP tools ──▶ Antigravity ACP + ~/.gemini/config/rules/agy-fast-routing.md
+Zed ── forwards agy-fast MCP tools ──▶ Antigravity ACP
 ```
 
-| Piece | Lands at | What it does |
-| :--- | :--- | :--- |
-| 356 skills | `~/.agents/skills/` | The canonical collection every agent below reads from |
-| `agy-fast` v0.3.4 | `~/.gemini/config/plugins/agy-fast/` | Zero-dependency MCP server: `batch_search`, `quick_outline`, `read_slices`, `apply_edits`, `run_checks` (Node fallback when `ripgrep` is absent) |
-| Routing rule | `~/.gemini/config/rules/agy-fast-routing.md` | Tells Antigravity ACP to prefer batched `agy-fast` calls and keep simple reads/edits native |
-| Zed servers | `~/.config/zed/settings.json` | JSONC-safe merge (`--with-zed`) with a `.bak` backup; your themes, fonts, models, and other servers stay untouched |
-| Updater | `~/.agents/skills/universal-updater.sh` | Pulls this repo and re-syncs on a schedule (see [How updates travel](#how-updates-travel-parent--repo--your-machine)) |
+The updater lives in that same folder — `~/.agents/skills/universal-updater.sh` — next to the skills it maintains. Per-project skills work in reverse: drop a folder with a `SKILL.md` into `<project>/.agents/skills/` and universal hosts pick it up for that project only.
 
----
+## Updates just flow
 
-## One universal directory, every agent
+Three steps, none of them manual:
 
-There is exactly **one physical skills directory**: `~/.agents/skills/`. Everything else is a view onto it. Hosts fall into three groups:
+1. **Upstream → repo.** A GitHub Action runs daily, syncs the changed skills from their parents (below), runs the full test suite, and commits only when tests pass.
+2. **Repo → clone.** The scheduled updater fast-forward-pulls this clone. A clone with local changes is skipped, never overwritten.
+3. **Clone → agents.** Symlink installs are live the moment the pull lands; copy installs re-run the installer. Either way, agent links for new skills are refreshed and Antigravity's catalog re-syncs. Everything updates inside `~/.agents/skills/`.
 
-1. **Read the universal directory directly.** Agents whose global (and usually project-level) skills directory *is* `.agents/skills` — Codex and Zed among them — need nothing extra. Install once and they see all 356 skills.
-2. **Have their own global directory.** Claude Code (`~/.claude/skills`), Cursor (`~/.cursor/skills`), OpenCode (`~/.config/opencode/skills`), Amp (`~/.config/agents/skills`), Windsurf (`~/.codeium/windsurf/skills`), Continue (`~/.continue/skills`) and similar hosts keep their own folder. Link the canonical entries into it — symlinks, never copies.
-3. **Antigravity / Gemini.** Its folder is `~/.gemini/config/skills/`, handled by the built-in sync: 6 core skills directly discoverable, the other 350 behind `global-skills-catalog/library/` so context budgets are not flooded. You do nothing; `install.sh` runs `sync-global-skills.mjs`.
+On Linux, schedule the same script with cron: `0 */20 * * * ~/.agents/skills/universal-updater.sh`.
 
-(`--claude` also handles group 2 for Claude Code by installing the 6 core skills there. To give Claude Code — or any group-2 host — the full collection, link every folder:)
+**By hand, anytime:**
 
 ```bash
-# Example for Claude Code. Swap in any agent's global skills directory.
-mkdir -p ~/.claude/skills
-for d in ~/.agents/skills/*/; do
-  name="$(basename "$d")"
-  [ -e ~/.claude/skills/"$name" ] || ln -s "$d" ~/.claude/skills/"$name"
-done
+node scripts/update-upstream-skills.mjs --check    # has any parent moved?
+node scripts/update-upstream-skills.mjs --dry-run  # preview the sync
+~/.agents/skills/universal-updater.sh              # pull + propagate now
 ```
 
-The loop skips names that already exist, so your own custom skills in that directory are never overwritten, and re-running it after an update only adds what is new. In symlink mode those links resolve into the SkillIssue clone, so a `git pull` is the whole update.
+## Copy it, or link it
 
-The updater also lives there: `~/.agents/skills/universal-updater.sh` is the one scheduled job that keeps the whole directory current (see [How updates travel](#how-updates-travel-parent--repo--your-machine)). Everything — skills, sync, updates — hangs off this single directory; a pre-existing schedule still pointing at the old `~/.gemini/config/universal-updater.sh` path lands on a shim that forwards here.
+The one-command setup above uses symlink mode. Copy mode (`./install.sh`) stores independent copies in `~/.agents/skills/` instead — choose it when the clone may be moved or deleted afterwards. Custom skills, `rules/*.local.md`, and your Zed themes/fonts/models are preserved in both modes.
 
-**Per-project skills** work the same way in reverse: drop a folder with a `SKILL.md` into `<project>/.agents/skills/` and universal hosts discover it for that project only, without touching the global collection.
-
-> [!NOTE]
-> Agent directory paths above mirror the agent registry of the [`skills`](https://www.npmjs.com/package/skills) CLI (v1.9), which is also the tool that originally fetched the parents below. If a host changes its directory, the generic recipe still applies: link `~/.agents/skills/*` into whatever folder it scans.
-
----
-
-## Where every skill came from
-
-356 skills, 4 parents. The machine-readable record — parent, exact commit, path inside the parent, and folder hash for every single skill — is [`config/agents/.skill-lock.json`](config/agents/.skill-lock.json); the human-readable list is [`guides/skill-parents.md`](guides/skill-parents.md).
-
-| Parent | Skills | Covers | Locked commit |
-| :--- | ---: | :--- | :--- |
-| [`G1Joshi/Agent-Skills`](https://github.com/G1Joshi/Agent-Skills) | 350 | ai-ml, architecture, databases, devops, frameworks, languages, mobile, security, testing, tools | `6a74cf0` |
-| [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) | 3 | `web-design-guidelines`, `vercel-composition-patterns`, `vercel-react-best-practices` | `5a37a63` |
-| [`anthropics/skills`](https://github.com/anthropics/skills) | 2 | `frontend-design`, `webapp-testing` | `6e83444` |
-| [`supabase/agent-skills`](https://github.com/supabase/agent-skills) | 1 | `supabase-postgres-best-practices` | `c9be0e9` |
-
-Local to this repo, with no upstream parent: `global-skills-catalog` (the index that exposes the 350 non-core skills progressively) and `system/run-workflow`. The bundled `agy-fast` plugin comes from [`INK-Q/agy-fast`](https://github.com/INK-Q/agy-fast) at the version pinned in `plugins/agy-fast/plugin.json`, and updates through its own updater rather than the skills sync.
-
----
-
-## How updates travel: parent → repo → your machine
-
-A skill changes in exactly one upstream repo. From there it reaches you in two hops, and neither hop can skip the repo — so what runs on your machine is always a reviewed, tested snapshot, traceable to a commit in this repository.
-
-```text
-parent repo publishes a change
-        │  daily GitHub Action: scripts/update-upstream-skills.mjs
-        ▼
-this repo ── sync skills/ + .skill-lock.json, tests must pass, then commit
-        │  launchd every 20h (macOS) / cron (Linux): universal-updater.sh
-        ▼
-your machine ── git pull --ff-only in the clone, then re-sync / reinstall
-```
-
-**Hop 1 — parent to repo.** [`.github/workflows/update-upstream-skills.yml`](.github/workflows/update-upstream-skills.yml) runs daily (and on demand). It clones each parent at its `HEAD`, copies over the skill folders that actually changed, refreshes each lock entry's commit and `skillFolderHash` (the git tree SHA of the folder, the same value the `skills` CLI stores), regenerates [`guides/skill-parents.md`](guides/skill-parents.md), runs the full test suite, and commits only if everything passes. A bad upstream change fails the run and never lands.
-
-**Hop 2 — repo to machine.** `universal-updater.sh` lives in the canonical directory itself — `~/.agents/skills/universal-updater.sh`, next to the skills it maintains — and first fast-forward-pulls the clone whose path `install.sh` recorded in `~/.agents/.skillissue-repo`, then propagates: in symlink mode the links already see the new files; in copy mode it re-runs `install.sh` from the pulled clone, which preserves custom skills and `rules/*.local.md`. It finishes with the `agy-fast` self-update and the Gemini re-sync, and logs to `~/.gemini/cache/universal-updater.log`.
-
-> [!IMPORTANT]
-> The pull is `--ff-only` and is skipped entirely when the clone has local changes. Your fork, your edits, and your diverged history are never overwritten by an update.
-
-**Doing it by hand** works the same way, in the same order:
-
-```bash
-node scripts/update-upstream-skills.mjs --check     # has any parent moved? (exit 1 = drift)
-node scripts/update-upstream-skills.mjs --dry-run   # preview the sync, write nothing
-node scripts/update-upstream-skills.mjs             # sync skills/ + lockfile + parents guide
-node --test tests/*.test.mjs                        # verify before committing
-
-~/.agents/skills/universal-updater.sh              # on a user machine: pull + propagate now
-```
-
-On Linux there is no launchd, so schedule the same script with cron — every 20 hours, matching the macOS LaunchAgent (`./install.sh --with-launchd`):
-
-```cron
-0 */20 * * * ~/.agents/skills/universal-updater.sh
-```
-
-One honest edge: if the clone was deleted after a copy-mode install (the portable setup), there is nothing to pull. The updater then falls back to `skills update -g -y`, which updates `~/.agents/skills/` straight from the parents using the lockfile — convenient, but outside the reviewed chain above.
-
----
-
-## Copy mode or symlink mode
-
-| | Copy mode *(default `./install.sh`)* | Symlink mode (`./install.sh --link-skills`) |
-| :--- | :--- | :--- |
-| Stored in `~/.agents/skills/` | Independent copies | Symlinks into your SkillIssue clone |
-| Clone afterwards | Can be moved or deleted freely | Must stay; updates arrive by `git pull` |
-| Best when | One-off portable setup on a machine you will not sync again | You keep the clone and want zero-duplication updates |
-
-Either way, `~/.gemini/config/skills/` is built with symlinks, custom non-SkillIssue skills are preserved, and `rules/*.local.md` plus `~/.agents/.skill-lock.json` are left alone.
-
-### Common flags
-
-```bash
-./install.sh --skills-only            # only ~/.agents/skills/, skip ~/.gemini config
-./install.sh --link-skills --with-zed # symlink skills + non-destructive Zed merge
-./install.sh --claude                 # also install the 6 core skills to ~/.claude/skills/
-./install.sh --with-launchd           # (macOS) 20h background updater LaunchAgent
-./install.sh --all                    # Gemini + Zed + (macOS) LaunchAgent
-./install.sh --dry-run                # preview changes without modifying disk
-```
-
-## Verify your setup
-
-1. **MCP and SessionStart health:**
-   ```bash
-   node ~/.gemini/config/plugins/agy-fast/scripts/install.mjs doctor
-   ```
-2. **Zed + Antigravity ACP:** confirm `agy-fast` shows a green indicator in Zed's MCP Servers, open a **new** Antigravity ACP thread, and run the [automatic routing verification prompt](guides/zed-antigravity-agy-fast-setup.md#reproducible-verification-prompt).
-3. **Repo test suite** (inside the clone): `node --test tests/*.test.mjs`
-
----
-
-## Documentation
-
-| Guide | What it covers |
+| Flag | Effect |
 | :--- | :--- |
-| [Skill Parents](guides/skill-parents.md) | Every skill's upstream parent, locked commit, and area — generated from the lockfile |
-| [Zed + Antigravity + `agy-fast` Setup](guides/zed-antigravity-agy-fast-setup.md) | Architecture, integration paths, Zed JSON merge, automatic routing, progressive discovery |
-| [Troubleshooting](guides/troubleshooting.md) | 15 real-world issues (`agy-fast_fast` init error, missing `agy` CLI, ACP commands, symlinks, Zed settings, updates) |
-| [Storage Architecture & Policy](guides/storage-architecture.md) | Deduplication policy, symlink vs copy trade-offs, cache vs runtime dirs, protecting history |
-| [Git Workflow Guide](guides/git-workflow-guide.md) | Fork & branch collaboration workflow |
-| [`agy-fast` Plugin Docs](plugins/agy-fast/README.md) | Upstream plugin documentation, benchmarks, and native rule reference |
+| `--all` | Everything: skills, Gemini/Antigravity, Claude core skills, agent links, Zed, LaunchAgent |
+| `--link-skills` | Symlink `~/.agents/skills/` into the clone (single copy, pull-to-update) |
+| `--link-agents` | Link the canonical skills into detected agents' own folders |
+| `--skills-only` | Skills only, skip the Gemini/Antigravity setup |
+| `--dry-run` | Preview everything, change nothing |
 
-## Repository layout
+## Check it worked
+
+```bash
+node ~/.gemini/config/plugins/agy-fast/scripts/install.mjs doctor   # MCP health
+node --test tests/*.test.mjs                                        # repo test suite
+```
+
+Then open Zed, confirm `agy-fast` is green under MCP Servers, and start a **new** Antigravity ACP thread.
+
+## Where the skills came from
+
+356 skills, four parents — recorded per-skill in [`config/agents/.skill-lock.json`](config/agents/.skill-lock.json), listed in [`guides/skill-parents.md`](guides/skill-parents.md):
+
+| Parent | Skills | Locked commit |
+| :--- | ---: | :--- |
+| [`G1Joshi/Agent-Skills`](https://github.com/G1Joshi/Agent-Skills) | 350 | `6a74cf0` |
+| [`vercel-labs/agent-skills`](https://github.com/vercel-labs/agent-skills) | 3 | `5a37a63` |
+| [`anthropics/skills`](https://github.com/anthropics/skills) | 2 | `6e83444` |
+| [`supabase/agent-skills`](https://github.com/supabase/agent-skills) | 1 | `c9be0e9` |
+
+Local to this repo: `global-skills-catalog` and `system/run-workflow`. The `agy-fast` plugin comes from [`INK-Q/agy-fast`](https://github.com/INK-Q/agy-fast) and updates itself.
+
+<details>
+<summary>Guides, layout, and fine print</summary>
+
+**Guides**
+
+- [Skill Parents](guides/skill-parents.md) — every skill's parent, commit, and area
+- [Zed + Antigravity + `agy-fast` Setup](guides/zed-antigravity-agy-fast-setup.md) — architecture, routing, verification prompt
+- [Troubleshooting](guides/troubleshooting.md) — 15 real-world issues and fixes
+- [Storage Architecture & Policy](guides/storage-architecture.md) — deduplication, symlink trade-offs, safe cleanup
+- [Git Workflow Guide](guides/git-workflow-guide.md) — fork & branch collaboration
+- [`agy-fast` Plugin Docs](plugins/agy-fast/README.md) — upstream plugin documentation
+
+**Layout**
 
 ```text
 SkillIssue/
-├── install.sh                              # safe cross-platform installer (copy & --link-skills)
-├── skills/                                 # 356 skills from 4 parents + catalog + system/
-├── guides/                                 # setup, troubleshooting, storage, skill parents
-├── plugins/agy-fast/                       # bundled agy-fast MCP server (INK-Q/agy-fast)
-├── .github/workflows/                      # daily parent-sync Action (tests gate the commit)
+├── install.sh                        # the one-command installer
+├── skills/                           # 356 skills from 4 parents (+ catalog, system/)
+├── guides/                           # setup, troubleshooting, storage, parents
+├── plugins/agy-fast/                 # bundled MCP server
+├── .github/workflows/                # daily parent-sync Action (tests gate commits)
 ├── config/
-│   ├── agents/.skill-lock.json             # parent, commit & hash for every skill
-│   ├── gemini/rules/agy-fast-routing.md    # global routing rule for Zed ACP
-│   ├── gemini/sync-global-skills.mjs       # idempotent symlink-preserving catalog sync
-│   ├── gemini/universal-updater.sh         # updater template; installed into ~/.agents/skills/
-│   ├── launchd/                            # macOS LaunchAgent template (20h cadence)
-│   └── zed/                                # full template + minimal context-servers snippet
-├── scripts/
-│   ├── update-upstream-skills.mjs          # sync skills/ from parents (--check/--dry-run)
-│   ├── merge-zed-settings.mjs              # JSONC-safe non-destructive Zed settings merger
-│   └── restore-machine.sh                  # wrapper delegating to install.sh
-├── site/                                   # landing page (site/index.html)
-└── tests/                                  # installer, sync, MCP, and docs tests
+│   ├── agents/.skill-lock.json       # parent, commit & hash per skill
+│   ├── gemini/                       # routing rule, sync script, updater template
+│   ├── launchd/                      # macOS LaunchAgent template
+│   └── zed/                          # Zed settings template & snippet
+├── scripts/                          # update-upstream-skills.mjs, Zed merge, restore
+├── site/                             # landing page
+└── tests/                            # installer, sync, MCP, docs tests
 ```
 
-## Privacy & maintenance
+Zero API keys, tokens, personal paths, or session data in this repo. Re-sync any time with `node ~/.gemini/config/sync-global-skills.mjs` — it preserves symlinks and custom skills.
 
-- Zero API keys, tokens, personal home paths, or private session transcripts/databases in this repository.
-- Re-syncs never replace symlinks or custom skills: `node ~/.gemini/config/sync-global-skills.mjs` is safe to run any time.
-- Every automatically-synced skill traces back to a parent commit in `config/agents/.skill-lock.json` — if a parent update looks wrong, that file and the sync commit are the whole story.
+</details>

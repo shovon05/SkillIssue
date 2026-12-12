@@ -133,6 +133,43 @@ test("install.sh preserves local plugin rules, updater config, skill-lock, and n
   assert.equal(JSON.parse(fs.readFileSync(pluginJsonPath, "utf8")).version, "9.9.9");
 });
 
+test("install.sh --link-agents links canonical skills into detected agent dirs and preserves custom entries", (t) => {
+  const home = makeTempHome();
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+
+  // Pretend Cursor and Claude Code are installed; leave OpenCode absent.
+  const cursorSkills = path.join(home, ".cursor", "skills");
+  fs.mkdirSync(cursorSkills, { recursive: true });
+  fs.writeFileSync(path.join(cursorSkills, "my-own-skill"), "custom file, must survive\n");
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+
+  const res = runInstaller(["--skills-only", "--link-skills", "--link-agents"], home);
+  assert.equal(res.status, 0, `install.sh failed:\n${res.stderr}\n${res.stdout}`);
+
+  const agentsSkills = path.join(home, ".agents", "skills");
+  const linkedReact = path.join(cursorSkills, "react");
+  assert.ok(fs.lstatSync(linkedReact).isSymbolicLink());
+  assert.equal(fs.readlinkSync(linkedReact), path.join(agentsSkills, "react"));
+
+  const entries = fs.readdirSync(cursorSkills);
+  assert.equal(entries.filter((n) => n !== "my-own-skill").length, 356);
+  assert.equal(fs.readFileSync(path.join(cursorSkills, "my-own-skill"), "utf8"), "custom file, must survive\n");
+
+  // Claude Code was detected too and got the full set; OpenCode was not created.
+  assert.ok(fs.lstatSync(path.join(home, ".claude", "skills", "react")).isSymbolicLink());
+  assert.equal(fs.existsSync(path.join(home, ".config", "opencode")), false);
+
+  // Linked target dirs are recorded so the updater can refresh them later.
+  const recorded = fs.readFileSync(path.join(home, ".agents", ".skillissue-agents"), "utf8");
+  assert.match(recorded, /\.cursor\/skills/);
+  assert.match(recorded, /\.claude\/skills/);
+
+  // Re-run is idempotent: no duplicates, no errors.
+  const res2 = runInstaller(["--skills-only", "--link-skills", "--link-agents"], home);
+  assert.equal(res2.status, 0, res2.stderr);
+  assert.equal(fs.readdirSync(cursorSkills).filter((n) => n !== "my-own-skill").length, 356);
+});
+
 test("install.sh --with-zed merges safely without clobbering existing Zed settings (JSONC supported)", (t) => {
   const home = makeTempHome();
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));

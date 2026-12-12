@@ -10,6 +10,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 AGENTS_DIR="${HOME}/.agents"
 AGENTS_SKILLS_DIR="${AGENTS_DIR}/skills"
 AGENTS_MANIFEST="${AGENTS_DIR}/.skillissue-manifest"
+AGENTS_LINKED_FILE="${AGENTS_DIR}/.skillissue-agents"
 CLAUDE_SKILLS_DIR="${HOME}/.claude/skills"
 GEMINI_CONFIG_DIR="${HOME}/.gemini/config"
 GEMINI_RULES_DIR="${GEMINI_CONFIG_DIR}/rules"
@@ -21,6 +22,7 @@ ZED_CONFIG_DIR="${HOME}/.config/zed"
 
 INSTALL_GEMINI=true
 INSTALL_CLAUDE=false
+LINK_AGENTS=false
 WITH_LAUNCHD=false
 WITH_ZED=false
 SKILL_MODE="copy"
@@ -43,9 +45,14 @@ Options:
   --skills-only          Only install skills into ~/.agents/skills/ (skip ~/.gemini)
   --gemini               Enable ~/.gemini/config setup (default)
   --claude               Also install the 6 core skills into ~/.claude/skills/
+  --link-agents          Link ~/.agents/skills/* into every detected agent's
+                         own skills directory (Claude Code, Cursor, OpenCode,
+                         Amp, Windsurf, Continue; hosts that read
+                         ~/.agents/skills directly need nothing)
   --with-zed             Safely merge agy-fast & antigravity-acp into Zed settings.json
   --with-launchd         (macOS) Install & load the 20h universal-updater LaunchAgent
-  --all                  Install everything (Gemini/Antigravity + Zed + macOS LaunchAgent)
+  --all                  Install everything: skills, Gemini/Antigravity, core
+                         Claude skills, agent links, Zed, macOS LaunchAgent
   --force                Replace conflicting unmanaged files/directories (with backup)
   --dry-run              Preview planned actions without modifying files
   -h, --help             Show this help message
@@ -98,8 +105,14 @@ while [[ $# -gt 0 ]]; do
       WITH_ZED=true
       shift
       ;;
+    --link-agents)
+      LINK_AGENTS=true
+      shift
+      ;;
     --all)
       INSTALL_GEMINI=true
+      INSTALL_CLAUDE=true
+      LINK_AGENTS=true
       WITH_ZED=true
       if [[ "$(uname -s)" == "Darwin" ]]; then
         WITH_LAUNCHD=true
@@ -463,6 +476,60 @@ if [[ "${INSTALL_CLAUDE}" == "true" ]]; then
       install_skill_entry "${REPO_ROOT}/skills/${core}" "${CLAUDE_SKILLS_DIR}/${core}" "${core}" "${SKILL_MODE}"
     fi
   done
+fi
+
+# Link the canonical ~/.agents/skills/* into an agent host that keeps its
+# own global skills directory. Existing entries (custom skills, unmanaged
+# links, real directories) are always preserved; only missing names are
+# linked, so re-runs just add whatever is new. Linked target directories
+# are recorded in ~/.agents/.skillissue-agents so universal-updater.sh
+# can refresh the same links after every future pull.
+link_canonical_into() {
+  local agent_name="$1"
+  local target_dir="$2"
+  echo "==> Linking canonical skills into ${agent_name} (${target_dir})..."
+  if [[ "${DRY_RUN}" == "true" ]]; then
+    echo "    [dry-run] Link missing ~/.agents/skills/* entries into ${target_dir}"
+    return 0
+  fi
+  mkdir -p "${target_dir}"
+  local linked_count=0
+  local existing_count=0
+  local src_dir src_name dst_dir
+  for src_dir in "${AGENTS_SKILLS_DIR}/"*/; do
+    [[ -f "${src_dir}SKILL.md" ]] || continue
+    src_name="$(basename "${src_dir}")"
+    dst_dir="${target_dir}/${src_name}"
+    if [[ -e "${dst_dir}" || -L "${dst_dir}" ]]; then
+      existing_count=$((existing_count + 1))
+      continue
+    fi
+    ln -s "${AGENTS_SKILLS_DIR}/${src_name}" "${dst_dir}"
+    linked_count=$((linked_count + 1))
+  done
+  echo "    ${agent_name}: linked=${linked_count}, already-present=${existing_count} (preserved)."
+  printf '%s\n' "${target_dir}" >> "${AGENTS_LINKED_TMP}"
+}
+
+if [[ "${LINK_AGENTS}" == "true" ]]; then
+  CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
+  AGENTS_LINKED_TMP="$(mktemp "${TMPDIR:-/tmp}/skillissue-agents.XXXXXX")"
+  record_created_path "${AGENTS_LINKED_TMP}"
+  [[ -d "${HOME}/.claude" ]] && link_canonical_into "Claude Code" "${HOME}/.claude/skills"
+  [[ -d "${HOME}/.cursor" ]] && link_canonical_into "Cursor" "${HOME}/.cursor/skills"
+  [[ -d "${CONFIG_HOME}/opencode" ]] && link_canonical_into "OpenCode" "${CONFIG_HOME}/opencode/skills"
+  [[ -d "${CONFIG_HOME}/amp" ]] && link_canonical_into "Amp" "${CONFIG_HOME}/agents/skills"
+  [[ -d "${HOME}/.codeium/windsurf" ]] && link_canonical_into "Windsurf" "${HOME}/.codeium/windsurf/skills"
+  [[ -d "${HOME}/.continue" ]] && link_canonical_into "Continue" "${HOME}/.continue/skills"
+  if [[ "${DRY_RUN}" == "false" ]]; then
+    if [[ -s "${AGENTS_LINKED_TMP}" ]]; then
+      sort -u "${AGENTS_LINKED_TMP}" > "${AGENTS_LINKED_FILE}"
+      echo "    Recorded linked agent directories in ${AGENTS_LINKED_FILE}."
+    else
+      echo "    No known agent directories detected; nothing to link."
+    fi
+  fi
+  rm -f "${AGENTS_LINKED_TMP}"
 fi
 
 read_plugin_version() {
