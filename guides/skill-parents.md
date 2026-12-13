@@ -28,7 +28,7 @@ live only in this repository, and the bundled `agy-fast` plugin has its own pare
 ## vercel-labs/agent-skills (3 skills)
 
 - Parent: <https://github.com/vercel-labs/agent-skills.git>
-- Locked commit: `5a37a63`
+- Locked commit: `18e8440`
 - `skills/composition-patterns/` — 1: `vercel-composition-patterns`
 - `skills/react-best-practices/` — 1: `vercel-react-best-practices`
 - `skills/web-design-guidelines/` — 1: `web-design-guidelines`
@@ -36,7 +36,7 @@ live only in this repository, and the bundled `agy-fast` plugin has its own pare
 ## anthropics/skills (2 skills)
 
 - Parent: <https://github.com/anthropics/skills.git>
-- Locked commit: `6e83444`
+- Locked commit: `c82f95b`
 - `skills/frontend-design/` — 1: `frontend-design`
 - `skills/webapp-testing/` — 1: `webapp-testing`
 

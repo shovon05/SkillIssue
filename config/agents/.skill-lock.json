@@ -5,53 +5,53 @@
       "source": "anthropics/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/anthropics/skills.git",
-      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "skillPath": "skills/frontend-design/SKILL.md",
       "skillFolderHash": "d79e2a5bb4df4a386c2adcdd9ab8709bba28c3f6",
       "pluginName": "example-skills",
       "installedAt": "2026-11-15T16:35:42.088Z",
-      "updatedAt": "2026-12-04T13:10:43.810Z"
+      "updatedAt": "2026-12-13T17:57:29.466Z"
     },
     "web-design-guidelines": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
       "skillFolderHash": "8ff770c9b25b9fdb5a97503fc98d86b723813031",
       "installedAt": "2026-11-15T16:35:47.094Z",
-      "updatedAt": "2026-12-04T13:10:46.466Z"
+      "updatedAt": "2026-12-13T17:57:29.466Z"
     },
     "webapp-testing": {
       "source": "anthropics/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/anthropics/skills.git",
-      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "skillPath": "skills/webapp-testing/SKILL.md",
       "skillFolderHash": "5ffb7dc66b9fd4c25c3e400a4c00da99a349b714",
       "pluginName": "example-skills",
       "installedAt": "2026-11-15T16:35:50.604Z",
-      "updatedAt": "2026-12-04T13:10:43.815Z"
+      "updatedAt": "2026-12-13T17:57:29.466Z"
     },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "skillPath": "skills/composition-patterns/SKILL.md",
-      "skillFolderHash": "bf90d0a4b83ea054653350f9c67f6de235d3a368",
+      "skillFolderHash": "e55d99229b270a9a9ae203937ae20fc0868db07f",
       "installedAt": "2026-11-16T19:47:11.510Z",
-      "updatedAt": "2026-12-04T13:10:46.464Z"
+      "updatedAt": "2026-12-13T17:57:29.466Z"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-skills.git",
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "skillFolderHash": "343db72180d05814949fef7d46be96b5c6ee86b3",
+      "skillFolderHash": "a77b7afc12ff3069c9742c7e821e03657c1ebd39",
       "installedAt": "2026-11-16T19:47:11.511Z",
-      "updatedAt": "2026-12-04T13:10:46.465Z"
+      "updatedAt": "2026-12-13T17:57:29.466Z"
     },
     "supabase": {
       "source": "G1Joshi/Agent-Skills",
