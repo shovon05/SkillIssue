@@ -18,8 +18,9 @@ That one command does all of it:
 
 - puts 356 skills into `~/.agents/skills/` (symlinked to this clone, stored once)
 - links them into every detected agent's own skills folder — Claude Code, Cursor, OpenCode, Amp, Windsurf, Continue — and builds Antigravity's catalog
-- installs the `agy-fast` MCP server and its routing rule
-- merges the Antigravity + `agy-fast` servers into Zed settings, safely, with a backup
+- installs the `agy-fast` MCP server, its routing rule, and checks/installs `ripgrep` (`rg`) for fast search
+- merges the Antigravity + `agy-fast` servers into Zed settings, safely, with a backup (fresh installs also get the tuned Ayu/Catppuccin/Material + native SF Mono defaults)
+- schedules the background updater (macOS LaunchAgent, every 20 hours)
 - schedules the background updater (macOS LaunchAgent, every 20 hours)
 
 Hosts that read `~/.agents/skills/` directly — Codex and Zed among them — need no linking at all; they simply find the skills there.
@@ -65,7 +66,8 @@ The one-command setup above uses symlink mode. Copy mode (`./install.sh`) stores
 
 | Flag | Effect |
 | :--- | :--- |
-| `--all` | Everything: skills, Gemini/Antigravity, Claude core skills, agent links, Zed, LaunchAgent |
+| `--all` | Everything: skills, Gemini/Antigravity, Claude core skills, agent links, Zed, `ripgrep`, LaunchAgent |
+| `--with-rg` | Ensure `ripgrep` (`rg`) is installed for fast search (Node fallback works without it) |
 | `--link-skills` | Symlink `~/.agents/skills/` into the clone (single copy, pull-to-update) |
 | `--link-agents` | Link the canonical skills into detected agents' own folders |
 | `--skills-only` | Skills only, skip the Gemini/Antigravity setup |

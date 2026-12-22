@@ -7,6 +7,7 @@ set -Eeuo pipefail
 # and rolls back partial skill changes on failure.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH:-}"
 AGENTS_DIR="${HOME}/.agents"
 AGENTS_SKILLS_DIR="${AGENTS_DIR}/skills"
 AGENTS_MANIFEST="${AGENTS_DIR}/.skillissue-manifest"
@@ -25,6 +26,7 @@ INSTALL_CLAUDE=false
 LINK_AGENTS=false
 WITH_LAUNCHD=false
 WITH_ZED=false
+WITH_RG=false
 SKILL_MODE="copy"
 SYNC_MODE=""
 FORCE=false
@@ -50,9 +52,10 @@ Options:
                          Amp, Windsurf, Continue; hosts that read
                          ~/.agents/skills directly need nothing)
   --with-zed             Safely merge agy-fast & antigravity-acp into Zed settings.json
+  --with-rg              Ensure ripgrep (rg) is installed for fast agy-fast/IDE search
   --with-launchd         (macOS) Install & load the 20h universal-updater LaunchAgent
   --all                  Install everything: skills, Gemini/Antigravity, core
-                         Claude skills, agent links, Zed, macOS LaunchAgent
+                         Claude skills, agent links, Zed, ripgrep, macOS LaunchAgent
   --force                Replace conflicting unmanaged files/directories (with backup)
   --dry-run              Preview planned actions without modifying files
   -h, --help             Show this help message
@@ -105,6 +108,10 @@ while [[ $# -gt 0 ]]; do
       WITH_ZED=true
       shift
       ;;
+    --with-rg)
+      WITH_RG=true
+      shift
+      ;;
     --link-agents)
       LINK_AGENTS=true
       shift
@@ -114,6 +121,7 @@ while [[ $# -gt 0 ]]; do
       INSTALL_CLAUDE=true
       LINK_AGENTS=true
       WITH_ZED=true
+      WITH_RG=true
       if [[ "$(uname -s)" == "Darwin" ]]; then
         WITH_LAUNCHD=true
       fi
@@ -702,6 +710,19 @@ if [[ "${WITH_ZED}" == "true" ]]; then
   else
     echo "Warning: Node.js >= 20 is required for safe JSON merge into ${ZED_CONFIG_DIR}/settings.json." >&2
     echo "Leaving existing Zed settings untouched. Merge config/zed/context-servers-snippet.json manually." >&2
+  fi
+fi
+
+if [[ "${WITH_RG}" == "true" ]]; then
+  echo "==> Checking ripgrep (rg) for fast agy-fast and editor search..."
+  if command -v rg >/dev/null 2>&1; then
+    echo "    ripgrep (rg) already installed at $(command -v rg)."
+  elif [[ "${DRY_RUN}" == "true" ]]; then
+    echo "    [dry-run] Would install ripgrep (rg) if package manager is available."
+  elif command -v brew >/dev/null 2>&1; then
+    brew install ripgrep || echo "Warning: brew install ripgrep failed; agy-fast will use its Node.js fallback." >&2
+  else
+    echo "    Tip: install ripgrep for faster search (e.g. 'brew install ripgrep' or 'sudo apt install ripgrep')."
   fi
 fi
 
