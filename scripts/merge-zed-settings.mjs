@@ -159,19 +159,6 @@ function isPlainObject(val) {
 
 function expandHomeInTemplate(obj, homeDir) {
   const clone = structuredClone(obj);
-  if (process.platform === "darwin") {
-    // macOS keeps SF Mono private; .AppleSystemUIFontMonospaced resolves cleanly
-    // to native SF Mono without triggering font-not-found warnings in Zed.
-    if (clone.buffer_font_family === "SF Mono") {
-      clone.buffer_font_family = ".AppleSystemUIFontMonospaced";
-    }
-    if (clone.agent_buffer_font_family === "SF Mono") {
-      clone.agent_buffer_font_family = ".AppleSystemUIFontMonospaced";
-    }
-    if (isPlainObject(clone.terminal) && clone.terminal.font_family === "SF Mono") {
-      clone.terminal.font_family = ".AppleSystemUIFontMonospaced";
-    }
-  }
   if (isPlainObject(clone.context_servers) && isPlainObject(clone.context_servers["agy-fast"])) {
     const srv = clone.context_servers["agy-fast"];
     if (Array.isArray(srv.args)) {

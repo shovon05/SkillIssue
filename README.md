@@ -19,7 +19,7 @@ That one command does all of it:
 - puts 356 skills into `~/.agents/skills/` (symlinked to this clone, stored once)
 - links them into every detected agent's own skills folder — Claude Code, Cursor, OpenCode, Amp, Windsurf, Continue — and builds Antigravity's catalog
 - installs the `agy-fast` MCP server, its routing rule, and checks/installs `ripgrep` (`rg`) for fast search
-- merges the Antigravity + `agy-fast` servers into Zed settings, safely, with a backup (fresh installs also get the tuned Ayu/Catppuccin/Material + native SF Mono defaults)
+- merges the Antigravity + `agy-fast` servers into Zed settings, safely, with a backup
 - schedules the background updater (macOS LaunchAgent, every 20 hours)
 - schedules the background updater (macOS LaunchAgent, every 20 hours)
 
