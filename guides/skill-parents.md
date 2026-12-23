@@ -36,7 +36,7 @@ live only in this repository, and the bundled `agy-fast` plugin has its own pare
 ## anthropics/skills (2 skills)
 
 - Parent: <https://github.com/anthropics/skills.git>
-- Locked commit: `c82f95b`
+- Locked commit: `719bc4d`
 - `skills/frontend-design/` — 1: `frontend-design`
 - `skills/webapp-testing/` — 1: `webapp-testing`
 
